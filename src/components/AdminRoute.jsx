@@ -2,6 +2,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { LoaderCircle, ShieldAlert } from 'lucide-react'
 import { useAdminAuth } from '../contexts/AdminAuthContext.jsx'
 import { supabase } from '../lib/supabase.js'
+import BrandLogo from './BrandLogo.jsx'
 
 export function ProtectedAdmin({ children, t }) {
   const { user, isAdmin, loading, authorizationError, supabaseConfigured } = useAdminAuth()
@@ -23,5 +24,5 @@ export function AdminLogoutButton({ t, className = 'button button-outline' }) {
 }
 
 export function AdminLayout({ children, t, lang, setLang }) {
-  return <div className="admin-shell"><header className="admin-topbar"><Link className="admin-brand" to="/admin/dashboard">Lahanga <em>Admin</em></Link><nav aria-label={t.admin.navigation}><Link to="/admin/dashboard">{t.admin.dashboard}</Link><Link to="/admin/products">{t.admin.manageCollection}</Link></nav><div className="admin-top-actions"><div className="language-switch"><button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')} aria-pressed={lang === 'en'}>EN</button><span>/</span><button className={lang === 'hi' ? 'active' : ''} onClick={() => setLang('hi')} aria-pressed={lang === 'hi'}>हि</button></div><AdminLogoutButton t={t} className="admin-logout" /></div></header><div className="admin-content">{children}</div></div>
+  return <div className="admin-shell"><header className="admin-topbar"><Link className="admin-brand-logo" to="/admin/dashboard" aria-label={t.brand}><BrandLogo /></Link><nav aria-label={t.admin.navigation}><Link to="/admin/dashboard">{t.admin.dashboard}</Link><Link to="/admin/products">{t.admin.manageCollection}</Link><Link to="/admin/products/new">{t.admin.addProduct}</Link><Link to="/admin/bookings">{lang === 'hi' ? 'बुकिंग' : 'Bookings'}</Link><Link to="/admin/bookings/new">{lang === 'hi' ? 'बुकिंग बनाएँ' : 'Create Booking'}</Link></nav><div className="admin-top-actions"><div className="language-switch"><button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')} aria-pressed={lang === 'en'}>EN</button><span>/</span><button className={lang === 'hi' ? 'active' : ''} onClick={() => setLang('hi')} aria-pressed={lang === 'hi'}>हि</button></div><AdminLogoutButton t={t} className="admin-logout" /></div></header><div className="admin-content">{children}</div></div>
 }

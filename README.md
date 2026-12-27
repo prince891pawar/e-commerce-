@@ -1,6 +1,8 @@
-# Lahanga Collection
+# Neha Lehenga Collection
 
-A small bilingual lehenga rental website for Lahanga Collection in Navegaon. The public catalog can use Supabase or an explicitly enabled local demo mode. Admin access uses Supabase email/password authentication and a database allowlist.
+A premium bilingual lehenga rental boutique website for Neha Lehenga Collection in Navegaon. The public catalog can use Supabase or an explicitly enabled local demo mode. Admin access uses Supabase email/password authentication and a database allowlist.
+
+Brand tagline: **Wear Royalty. Rent Elegance.** Original SVG brand marks and favicon are in `public/`. The homepage uses active catalog product photos where available and labeled local illustration placeholders when no shop photo is available.
 
 ## Start locally
 
@@ -26,6 +28,13 @@ Routes:
 - `/admin/products`
 - `/admin/products/new`
 - `/admin/products/:id/edit`
+- `/admin/bookings`
+- `/admin/bookings/new`
+- `/admin/bookings/:id`
+
+## Phase 4 bookings
+
+Apply [`supabase/phase4_bookings.sql`](supabase/phase4_bookings.sql) after the Phase 3 schema. Bookings are confirmed by the shop owner; WhatsApp messages are enquiries only. Admins can manage dates, statuses, customer details, and manually verified Cash/UPI payments. See [`docs/BOOKING_GUIDE.md`](docs/BOOKING_GUIDE.md) and [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md).
 
 The dashboard checks the current user against `admin_users`. RLS independently protects product and storage operations. If Supabase is not configured, the public site remains available and the admin page explains the required environment setup.
 
@@ -35,7 +44,7 @@ Demo products are in [`src/data/products.js`](src/data/products.js) and are only
 
 ## Verification status
 
-The production build and local unit-style product/filter checks have passed. No `lint` script is configured. There are no live Supabase credentials in this project, so SQL execution, Auth, RLS behavior, product writes, and uploads still require verification in an owner-configured Supabase test project. Browser automation is unavailable in this environment.
+`npm run build` passes. `npm run lint` is not configured. The Phase 4 SQL migration and live Supabase RLS, booking, payment, and status workflows still need isolated-record verification in the configured project. Browser automation is unavailable in this environment.
 
 ## Roadmap
 

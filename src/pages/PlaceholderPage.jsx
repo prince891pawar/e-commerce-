@@ -7,24 +7,29 @@ import ProductCard from '../components/ProductCard.jsx'
 import { formatRentalPrice, productEnquiryMessage } from '../lib/productMessages.js'
 import PlaceholderArt from '../components/PlaceholderArt.jsx'
 import WhatsAppLink from '../components/WhatsAppLink.jsx'
+import { buildWhatsAppUrl } from '../lib/whatsapp.js'
 
 const businessAddress = import.meta.env.VITE_SHOP_ADDRESS
 const openingHours = import.meta.env.VITE_OPENING_HOURS
 const businessPhone = import.meta.env.VITE_WHATSAPP_NUMBER?.replace(/\D/g, '')
-const sizes = ['S', 'M', 'L', 'XL']
-const priceLimits = [1500, 2000, 2500, 3000]
+const pricePresets = [1500, 2000, 2500, 3000]
 const categories = ['Bridal Lehenga', 'Engagement Lehenga', 'Reception Lehenga', 'Party Wear Lehenga']
 
 export function CollectionPage({ t, lang = 'en' }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { products, loading, error, reload } = useCatalog()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const categoryParam = searchParams.get('category') || ''
   const [query, setQuery] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [size, setSize] = useState('')
+  const [color, setColor] = useState('')
   const [availability, setAvailability] = useState('all')
   const [sort, setSort] = useState('featured')
-  const visibleProducts = useMemo(() => filterProducts(products, { query, category: categoryParam, maxPrice, size, availability, sort }, t.categoryNames), [products, query, categoryParam, maxPrice, size, availability, sort, t.categoryNames])
+  const sizes = [...new Set(products.flatMap((product) => product.size.split('·')[0].replace(/[–—]/g, '-').split(/\s*-\s*/).map((item) => item.trim()).filter(Boolean)))].sort()
+  const colors = [...new Set(products.map((product) => product.color).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  const priceLimits = [...new Set([...pricePresets, ...products.map((product) => product.rentalPrice)])].sort((a, b) => a - b)
+  const visibleProducts = useMemo(() => filterProducts(products, { query, category: categoryParam, color, maxPrice, size, availability, sort }, t.categoryNames), [products, query, categoryParam, color, maxPrice, size, availability, sort, t.categoryNames])
 
   const setCategory = (category) => {
     const next = new URLSearchParams(searchParams)
@@ -33,15 +38,17 @@ export function CollectionPage({ t, lang = 'en' }) {
     setSearchParams(next, { replace: true })
   }
   const clearFilters = () => {
-    setQuery(''); setMaxPrice(''); setSize(''); setAvailability('all'); setSort('featured'); setCategory('')
+    setQuery(''); setMaxPrice(''); setSize(''); setColor(''); setAvailability('all'); setSort('featured'); setCategory('')
   }
 
   return <main className="collection-page section-wrap">
     <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to="/">{t.nav.home}</Link><span aria-hidden="true">/</span><span>{t.nav.collection}</span></nav>
-    <header className="collection-heading"><p className="eyebrow">{t.collection.eyebrow}</p><h1>{t.collection.title}</h1><p>{products.some((product) => product.isDemo) ? t.collection.demoIntro : t.collection.intro}</p>{products.some((product) => product.isDemo) && <span className="collection-demo-note">{t.demo}</span>}</header>
-    <section className="collection-controls" aria-label={t.collection.title}>
+    <header className="collection-heading"><p className="eyebrow">{t.collection.eyebrow}</p><h1>{t.collection.title}</h1><p>{products.some((product) => product.isDemo) ? t.collection.demoIntro : t.collection.intro}</p>{products.some((product) => product.isDemo) && <span className="collection-demo-note">{t.demo}</span>}<nav className="occasion-pills" aria-label={t.categories}>{categories.map((category, index) => <button type="button" key={category} className={categoryParam === category ? 'active' : ''} onClick={() => setCategory(category)}>{t.occasionShort[index]}</button>)}</nav></header>
+    <button type="button" className="filter-toggle" aria-expanded={filtersOpen} aria-controls="collection-filters" onClick={() => setFiltersOpen((open) => !open)}><Search size={16}/>{filtersOpen ? t.collection.hideFilters : t.collection.showFilters}<span>{[query,maxPrice,size,color,availability !== 'all' ? availability : ''].filter(Boolean).length || ''}</span></button>
+    <section id="collection-filters" className={`collection-controls ${filtersOpen ? 'filters-open' : ''}`} aria-label={t.collection.title}>
       <label className="search-field"><Search size={17} aria-hidden="true" /><span className="sr-only">{t.collection.search}</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.collection.search} /></label>
       <label><span>{t.collection.category}</span><select value={categoryParam} onChange={(event) => setCategory(event.target.value)}><option value="">{t.collection.allCategories}</option>{categories.map((category) => <option value={category} key={category}>{t.categoryNames[category]}</option>)}</select></label>
+      <label><span>{t.product.color}</span><select value={color} onChange={(event) => setColor(event.target.value)}><option value="">{t.collection.anyColor}</option>{colors.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
       <label><span>{t.collection.price}</span><select value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}><option value="">{t.collection.anyPrice}</option>{priceLimits.map((price) => <option value={price} key={price}>{t.collection.upTo} {formatRentalPrice(price)}</option>)}</select></label>
       <label><span>{t.collection.size}</span><select value={size} onChange={(event) => setSize(event.target.value)}><option value="">{t.collection.anySize}</option>{sizes.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
       <label><span>{t.collection.availability}</span><select value={availability} onChange={(event) => setAvailability(event.target.value)}><option value="all">{t.collection.anyAvailability}</option><option value="available">{t.collection.availableOnly}</option><option value="rented">{t.collection.rentedOnly}</option></select></label>
@@ -53,7 +60,7 @@ export function CollectionPage({ t, lang = 'en' }) {
 }
 
 function ProductNotFound({ t }) {
-  return <main className="product-not-found section-wrap"><p className="eyebrow">{t.collection.sample}</p><h1>{t.product.notFoundTitle}</h1><p>{t.product.notFoundText}</p><Link to="/collection" className="button button-maroon"><ArrowLeft size={16} />{t.product.back}</Link></main>
+  return <main className="product-not-found section-wrap"><p className="eyebrow">{t.product.notFoundTitle}</p><h1>{t.product.notFoundTitle}</h1><p>{t.product.notFoundText}</p><Link to="/collection" className="button button-maroon"><ArrowLeft size={16} />{t.product.back}</Link></main>
 }
 
 function CatalogUnavailable({ t, error, reload }) {
@@ -65,6 +72,8 @@ export function ProductPage({ t, lang = 'en' }) {
   const { slug } = useParams()
   const { products, loading, error, reload } = useCatalog()
   const [activeImage, setActiveImage] = useState(0)
+  const [pickupDate, setPickupDate] = useState('')
+  const [returnDate, setReturnDate] = useState('')
   useEffect(() => setActiveImage(0), [slug])
   const product = products.find((item) => item.slug === slug)
   if (loading) return <main className="product-detail section-wrap"><p className="catalog-message" role="status">{t.catalog.loading}</p></main>
@@ -73,7 +82,8 @@ export function ProductPage({ t, lang = 'en' }) {
   const related = products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 4)
   const description = product.description[lang] || product.description.en
   const category = t.categoryNames[product.category] || product.category
-  const whatsappMessage = productEnquiryMessage(product, t)
+  const whatsappMessage = `Hello Neha Lehenga Collection,\n\nI am interested in renting this lehenga.\n\nLehenga: ${product.name}\nProduct ID: ${product.id}\nRental Price: ${formatRentalPrice(product.rentalPrice)}\nPickup Date: ${pickupDate || 'Not selected'}\nReturn Date: ${returnDate || 'Not selected'}\n\nPlease confirm availability and booking details.`
+  const whatsappHref = buildWhatsAppUrl(import.meta.env.VITE_WHATSAPP_NUMBER, whatsappMessage)
 
   return <main className="product-detail section-wrap">
     <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to="/">{t.nav.home}</Link><span aria-hidden="true">/</span><Link to="/collection">{t.nav.collection}</Link><span aria-hidden="true">/</span><span>{product.name}</span></nav>
@@ -86,7 +96,8 @@ export function ProductPage({ t, lang = 'en' }) {
       <section className="detail-copy"><p className="eyebrow">{category} {product.isDemo && <span className="detail-demo-tag">· {t.collection.sample}</span>}</p><h1>{product.name}</h1><p className="detail-price">{formatRentalPrice(product.rentalPrice)} {product.isDemo && <small>{lang === 'hi' ? 'डेमो किराया' : 'demo rental price'}</small>}</p>
         <p className="detail-description">{description}</p><p className="detail-disclaimer">{product.isDemo ? t.product.demoNotice : t.product.liveNotice}</p>
         <dl className="product-specs"><div><dt>{t.product.size}</dt><dd>{product.size}</dd></div><div><dt>{t.product.color}</dt><dd>{product.color}</dd></div><div><dt>{t.product.fabric}</dt><dd>{product.fabric}</dd></div><div><dt>{t.product.availability}</dt><dd className={product.isAvailable ? 'status-available' : 'status-rented'}>{product.isDemo ? product.isAvailable ? t.collection.available : t.collection.rented : product.isAvailable ? t.product.available : t.product.rented}</dd></div><div><dt>{t.product.category}</dt><dd>{category}</dd></div></dl>
-        <WhatsAppLink className="button button-maroon detail-enquiry" message={whatsappMessage}>{t.product.whatsapp}</WhatsAppLink>
+        <div className="enquiry-dates"><label>{lang === 'hi' ? 'पिकअप की तारीख' : 'Required pickup date'}<input type="date" min={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())} value={pickupDate} onChange={(event) => { setPickupDate(event.target.value); if (returnDate && event.target.value > returnDate) setReturnDate('') }} /></label><label>{lang === 'hi' ? 'वापसी की तारीख' : 'Expected return date'}<input type="date" min={pickupDate || new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())} value={returnDate} onChange={(event) => setReturnDate(event.target.value)} /></label></div>
+        {whatsappHref ? <a className="button button-maroon detail-enquiry" href={whatsappHref} target="_blank" rel="noreferrer">{t.product.whatsapp}</a> : <WhatsAppLink className="button button-maroon detail-enquiry" message={whatsappMessage}>{t.product.whatsapp}</WhatsAppLink>}
         <section className="rental-instructions"><h2>{t.product.rentalTitle}</h2><ol>{t.product.rentalSteps.map((step) => <li key={step}>{step}</li>)}</ol></section>
       </section>
     </div>
@@ -94,6 +105,6 @@ export function ProductPage({ t, lang = 'en' }) {
   </main>
 }
 
-export function AboutPage({ t }) { return <main className="interior-page section-wrap"><p className="eyebrow">A NOTE FROM NAVEGAON</p><h1>{t.aboutTitle}</h1><p className="interior-copy">{t.aboutText}</p><PlaceholderArt name="Lahanga Collection" colors={['#742139', '#d5a361']} className="interior-art" /></main> }
-export function ContactPage({ t }) { return <main className="interior-page section-wrap"><p className="eyebrow">GET IN TOUCH</p><h1>{t.contactTitle}</h1><p className="interior-copy">{t.contactSub}</p><div className="contact-details"><p>{t.location}</p><p>{businessPhone ? `+${businessPhone}` : t.phone}</p><p>{businessAddress || t.address}</p><p>{openingHours || t.hours}</p><WhatsAppLink className="button button-maroon" message="Hello, I would like to enquire about lehenga rental in Navegaon." /></div></main> }
+export function AboutPage({ t }) { return <main className="interior-page section-wrap"><p className="eyebrow">{t.brand} | {t.location}</p><h1>{t.aboutTitle}</h1><p className="interior-copy">{t.aboutText}</p><PlaceholderArt name={`${t.brand} | replaceable image placeholder`} colors={['#650d24', '#c5a059']} className="interior-art" /></main> }
+export function ContactPage({ t }) { return <main className="interior-page section-wrap"><p className="eyebrow">{t.nav.contact}</p><h1>{t.contactTitle}</h1><p className="interior-copy">{t.contactSub}</p><div className="contact-details"><p>{t.location}</p>{businessPhone && <p>+{businessPhone}</p>}{businessAddress && <p>{businessAddress}</p>}{openingHours && <p>{openingHours}</p>}<WhatsAppLink className="button button-maroon" message={`Hello Neha Lehenga Collection, I would like to enquire about lehenga rental in Navegaon.`}>{t.enquire}</WhatsAppLink></div></main> }
 export function NotReady({ t }) { return <main className="not-ready section-wrap"><p className="eyebrow">PHASE 1 · PAGE PLACEHOLDER</p><h1>{t.notFound}</h1><Link className="button button-maroon" to="/">{t.backHome}</Link></main> }

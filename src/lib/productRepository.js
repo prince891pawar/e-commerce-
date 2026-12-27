@@ -1,4 +1,3 @@
-import { getProducts as getDemoProducts } from '../data/products.js'
 import { supabase } from './supabase.js'
 
 const demoMode = import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true'
@@ -28,7 +27,7 @@ export function mapDatabaseProduct(row) {
     fabric: row.fabric,
     description: { en: row.description, hi: row.description },
     images: (row.images || []).map((path, index) => publicImage(path, row.name, index)),
-    isAvailable: row.is_available,
+    isAvailable: row.is_available && !row.currently_rented,
     isFeatured: row.is_featured,
     isActive: row.is_active,
     isDemo: false,
@@ -37,10 +36,18 @@ export function mapDatabaseProduct(row) {
 
 export async function fetchPublicProducts() {
   if (!supabase) {
-    if (demoMode) return getDemoProducts().filter((product) => product.isActive !== false)
+    if (demoMode) {
+      const { getProducts } = await import('../data/products.js')
+      return getProducts().filter((product) => product.isActive !== false)
+    }
     throw new ProductRepositoryError('Add Supabase project settings or enable development demo mode to show the catalog.', 'CONFIG_MISSING')
   }
-  const { data, error } = await supabase.from('products').select('*').eq('is_active', true).order('is_featured', { ascending: false }).order('name', { ascending: true })
+  const { data, error } = await supabase.from('public_products').select('*').order('is_featured', { ascending: false }).order('name', { ascending: true })
+  if (error?.code === 'PGRST205' || error?.code === '42P01') {
+    const legacy = await supabase.from('products').select('*').eq('is_active', true).order('is_featured', { ascending: false }).order('name', { ascending: true })
+    if (legacy.error) throw new ProductRepositoryError(legacy.error.message, legacy.error.code)
+    return (legacy.data || []).map(mapDatabaseProduct)
+  }
   if (error) throw new ProductRepositoryError(error.message, error.code)
   return (data || []).map(mapDatabaseProduct)
 }

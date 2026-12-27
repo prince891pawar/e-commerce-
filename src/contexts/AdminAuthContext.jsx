@@ -33,7 +33,7 @@ export function AdminAuthProvider({ children }) {
       if (!active) return
       if (error) { setAuthorizationError(error.message); setLoading(false); return }
       void applySession(data.session)
-    })
+    }).catch((error) => { if (active) { setAuthorizationError(error.message); setLoading(false) } })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       // Defer role lookup until after the auth callback has returned.
       setTimeout(() => { if (active) void applySession(session) }, 0)

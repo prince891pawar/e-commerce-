@@ -9,6 +9,7 @@ import { AdminDashboardPage, AdminLoginPage, AdminProductFormPage, AdminProducts
 import { ProtectedAdmin } from './components/AdminRoute.jsx'
 import { AdminAuthProvider } from './contexts/AdminAuthContext.jsx'
 import { translations } from './locales/translations.js'
+import { AdminBookingCreatePage, AdminBookingDetailPage, AdminBookingsPage } from './pages/AdminBookingPages.jsx'
 
 export default function App() {
   const [lang, setLangState] = useState(() => localStorage.getItem('lahanga-language') === 'hi' ? 'hi' : 'en')
@@ -28,8 +29,11 @@ export default function App() {
     <Route path="/admin/products" element={<ProtectedAdmin t={t}><AdminProductsPage t={t} lang={lang} setLang={setLang} /></ProtectedAdmin>} />
     <Route path="/admin/products/new" element={<ProtectedAdmin t={t}><AdminProductFormPage t={t} lang={lang} setLang={setLang} /></ProtectedAdmin>} />
     <Route path="/admin/products/:id/edit" element={<ProtectedAdmin t={t}><AdminProductFormPage t={t} lang={lang} setLang={setLang} edit /></ProtectedAdmin>} />
+    <Route path="/admin/bookings" element={<ProtectedAdmin t={t}><AdminBookingsPage t={t} lang={lang} setLang={setLang} /></ProtectedAdmin>} />
+    <Route path="/admin/bookings/new" element={<ProtectedAdmin t={t}><AdminBookingCreatePage t={t} lang={lang} setLang={setLang} /></ProtectedAdmin>} />
+    <Route path="/admin/bookings/:id" element={<ProtectedAdmin t={t}><AdminBookingDetailPage t={t} lang={lang} setLang={setLang} /></ProtectedAdmin>} />
     <Route path="/rental-policy" element={<NotReady t={t} />} />
     <Route path="/privacy" element={<NotReady t={t} />} />
     <Route path="*" element={<NotReady t={t} />} />
-  </Routes>{!adminArea && <><SiteFooter t={t} /><WhatsAppLink className="floating-whatsapp" floating message="Hello, I would like to enquire about lehenga rental." /></>}</AdminAuthProvider>
+  </Routes>{!adminArea && <><SiteFooter t={t} /><WhatsAppLink className="floating-whatsapp" floating message={`Hello ${t.brand}, I would like to enquire about lehenga rental.`} /></>}</AdminAuthProvider>
 }

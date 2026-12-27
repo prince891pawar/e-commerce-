@@ -4,5 +4,5 @@ export function formatRentalPrice(price) {
 
 export function productEnquiryMessage(product, t) {
   const demoSuffix = product.isDemo ? ` (demo price)\n${t.whatsappDemoNote}` : ''
-  return `Hello Lahanga Collection,\nI am interested in renting this lehenga.\n\nProduct: ${product.name}\nProduct ID: ${product.id}\nRental Price: ${formatRentalPrice(product.rentalPrice)}${demoSuffix}\nSize: ${product.size}\n\nPlease confirm availability for my required date.`
+  return `Hello Neha Lehenga Collection,\nI am interested in renting this lehenga.\n\nLehenga: ${product.name}\nProduct ID: ${product.id}\nRental Price: ${formatRentalPrice(product.rentalPrice)}${demoSuffix}\nSize: ${product.size}\n\nPlease confirm availability for my required date.`
 }

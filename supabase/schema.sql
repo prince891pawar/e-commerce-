@@ -1,4 +1,4 @@
--- Lahanga Collection Phase 3 schema.
+-- Neha Lehenga Collection Phase 3 schema.
 -- Run in the Supabase SQL editor. The browser client never receives a service key.
 
 create table if not exists public.admin_users (
@@ -46,7 +46,7 @@ create table if not exists public.products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint products_images_max_five check (cardinality(images) <= 5),
-  constraint products_images_paths_not_empty check (array_position(images, '') is null)
+  constraint products_images_paths_not_empty check (array_position(images, '') is null and array_position(images, null) is null)
 );
 
 create index if not exists products_active_category_idx on public.products (category) where is_active;
@@ -95,6 +95,7 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+-- alter table storage.objects enable row level security;
 drop policy if exists "public reads product images" on storage.objects;
 create policy "public reads product images"
   on storage.objects for select to anon, authenticated

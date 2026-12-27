@@ -1,4 +1,4 @@
-# Supabase setup (Phase 3)
+# Neha Lehenga Collection — Supabase setup (Phases 3 and 4)
 
 This project uses only the Supabase browser SDK and public project key. Never put a `service_role` key or database password in a `VITE_` variable or source file. No Supabase project or account was created as part of this code change.
 
@@ -6,7 +6,7 @@ This project uses only the Supabase browser SDK and public project key. Never pu
 
 Create a Supabase project on the Free plan. Keep the project in the Free organization and do not enable paid add-ons. Free plan quotas and service behavior can change; check the current [Supabase pricing page](https://supabase.com/pricing) and [billing documentation](https://supabase.com/docs/guides/platform/billing-on-supabase) before relying on a limit.
 
-The current Free plan lists two active projects, 500 MB database size per project, 1 GB file storage, and 5 GB each of cached and uncached egress. Low-activity Free projects may pause after a week, and Free does not include automatic database backups. Product photos share the file storage quota. These limits are controlled by Supabase and are not increased by this app.
+The current Free plan lists two active projects, 500 MB database size per project, 1 GB file storage, 50,000 monthly active users, and 5 GB each of cached and uncached egress. Low-activity Free projects may pause after a week, and Free does not include automatic database backups. Product photos share the file storage quota. These limits are controlled by Supabase and are not increased by this app.
 
 ## 2. Configure local environment
 
@@ -64,6 +64,14 @@ The Phase 2 sample records remain only in `src/data/products.js` for explicit de
 
 Free projects do not include automatic database backups. Periodically export product rows using a trusted local PostgreSQL client such as `pg_dump`, or export the `products` table from the dashboard. Keep any database connection string private and store exports somewhere access-controlled. Download product image objects separately from Storage and preserve their paths; a database export contains paths, not image bytes. Test that both the data and photos can be restored. Do not put backup files or credentials in the website repository.
 
+## 8. Apply the Phase 4 booking migration
+
+After the existing Phase 3 schema is present, open the same project's SQL Editor and run [`../supabase/phase4_bookings.sql`](../supabase/phase4_bookings.sql). It adds `bookings` and `payments`; it does not recreate products, admin users, or images. It reuses `public.is_admin()`. Check that every statement succeeds before opening `/admin/bookings`. The migration installs `btree_gist` for an inclusive date-range exclusion constraint. If the SQL editor reports that this extension is unavailable, stop and resolve it in the project before accepting bookings.
+
+Bookings and payments have RLS enabled. Authenticated admins can read them. Anonymous and non-admin clients receive no rows and cannot write. Booking creation, status changes, and payment recording are only granted through admin-checking database functions. The database rejects overlapping confirmed/picked-up reservations and serializes payments per booking to prevent concurrent overpayment.
+
+The product's existing `is_available` value remains the owner's manual catalog setting. A booking enquiry does not change it. A public-safe view combines that setting with a boolean check for a picked-up rental, so current rentals show unavailable without exposing customer or payment data. Future confirmed reservations are date-specific and do not mark the item currently rented. Until this migration is applied, the catalog falls back to the existing active `products` query and reflects the manual availability field. Verify actual shop availability before confirming a date.
+
 ## Manual checks still required
 
-This repository has no live Supabase credentials. After project setup, verify owner login/logout, non-admin denial, anonymous active-only reads, product create/edit/archive/restore, image uploads and limits, and public collection updates against the real project. These checks have not been claimed as successful here.
+No live database tests were executed in this phase. Verify owner login/logout, non-admin denial, anonymous active-only reads, product create/edit/archive/restore, image uploads and limits, and public collection updates. Also verify the Phase 4 migration, booking overlap rejection, payment overpayment rejection, status transitions, and anonymous/non-admin booking and payment denial using isolated records. These live checks have not been claimed as successful here.

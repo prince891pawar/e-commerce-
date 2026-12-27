@@ -1,5 +1,6 @@
 // All entries here are demonstration products, prices, and availability.
 // Keep this shape close to the future Supabase product records.
+import { productCategories } from './categories.js'
 const makeImages = (name, colors) => [
   { id: 'front', alt: `${name} — front view demonstration placeholder`, colors },
   { id: 'detail', alt: `${name} — embroidery detail demonstration placeholder`, colors: [colors[1], colors[0]] },
@@ -21,7 +22,7 @@ const entries = [
   ['LC-DEMO-012', 'rangrez', 'Rangrez', 'Party Wear Lehenga', 1100, 'S–M', 'Coral pink', 'Net blend', ['#b65056', '#eda482'], true, false, 'A bright coral demonstration style for festive gatherings.', 'उत्सवी मिलन के लिए चमकीला कोरल डेमो अंदाज़।'],
 ]
 
-export const demoCategories = [...new Set(entries.map((entry) => entry[3]))]
+export const demoCategories = productCategories
 
 export const demoProducts = entries.map(([id, slug, name, category, rentalPrice, size, color, fabric, colors, isAvailable, isFeatured, enDescription, hiDescription]) => ({
   id,
