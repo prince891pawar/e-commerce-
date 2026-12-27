@@ -1,0 +1,99 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams, useParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Search, SlidersHorizontal } from 'lucide-react'
+import { useCatalog } from '../hooks/useCatalog.js'
+import { filterProducts } from '../lib/productFilters.js'
+import ProductCard from '../components/ProductCard.jsx'
+import { formatRentalPrice, productEnquiryMessage } from '../lib/productMessages.js'
+import PlaceholderArt from '../components/PlaceholderArt.jsx'
+import WhatsAppLink from '../components/WhatsAppLink.jsx'
+
+const businessAddress = import.meta.env.VITE_SHOP_ADDRESS
+const openingHours = import.meta.env.VITE_OPENING_HOURS
+const businessPhone = import.meta.env.VITE_WHATSAPP_NUMBER?.replace(/\D/g, '')
+const sizes = ['S', 'M', 'L', 'XL']
+const priceLimits = [1500, 2000, 2500, 3000]
+const categories = ['Bridal Lehenga', 'Engagement Lehenga', 'Reception Lehenga', 'Party Wear Lehenga']
+
+export function CollectionPage({ t, lang = 'en' }) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { products, loading, error, reload } = useCatalog()
+  const categoryParam = searchParams.get('category') || ''
+  const [query, setQuery] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [size, setSize] = useState('')
+  const [availability, setAvailability] = useState('all')
+  const [sort, setSort] = useState('featured')
+  const visibleProducts = useMemo(() => filterProducts(products, { query, category: categoryParam, maxPrice, size, availability, sort }, t.categoryNames), [products, query, categoryParam, maxPrice, size, availability, sort, t.categoryNames])
+
+  const setCategory = (category) => {
+    const next = new URLSearchParams(searchParams)
+    if (category) next.set('category', category)
+    else next.delete('category')
+    setSearchParams(next, { replace: true })
+  }
+  const clearFilters = () => {
+    setQuery(''); setMaxPrice(''); setSize(''); setAvailability('all'); setSort('featured'); setCategory('')
+  }
+
+  return <main className="collection-page section-wrap">
+    <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to="/">{t.nav.home}</Link><span aria-hidden="true">/</span><span>{t.nav.collection}</span></nav>
+    <header className="collection-heading"><p className="eyebrow">{t.collection.eyebrow}</p><h1>{t.collection.title}</h1><p>{products.some((product) => product.isDemo) ? t.collection.demoIntro : t.collection.intro}</p>{products.some((product) => product.isDemo) && <span className="collection-demo-note">{t.demo}</span>}</header>
+    <section className="collection-controls" aria-label={t.collection.title}>
+      <label className="search-field"><Search size={17} aria-hidden="true" /><span className="sr-only">{t.collection.search}</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.collection.search} /></label>
+      <label><span>{t.collection.category}</span><select value={categoryParam} onChange={(event) => setCategory(event.target.value)}><option value="">{t.collection.allCategories}</option>{categories.map((category) => <option value={category} key={category}>{t.categoryNames[category]}</option>)}</select></label>
+      <label><span>{t.collection.price}</span><select value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)}><option value="">{t.collection.anyPrice}</option>{priceLimits.map((price) => <option value={price} key={price}>{t.collection.upTo} {formatRentalPrice(price)}</option>)}</select></label>
+      <label><span>{t.collection.size}</span><select value={size} onChange={(event) => setSize(event.target.value)}><option value="">{t.collection.anySize}</option>{sizes.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
+      <label><span>{t.collection.availability}</span><select value={availability} onChange={(event) => setAvailability(event.target.value)}><option value="all">{t.collection.anyAvailability}</option><option value="available">{t.collection.availableOnly}</option><option value="rented">{t.collection.rentedOnly}</option></select></label>
+      <label><span>{t.collection.sort}</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">{t.collection.featured}</option><option value="low">{t.collection.lowToHigh}</option><option value="high">{t.collection.highToLow}</option></select></label>
+    </section>
+    <div className="collection-results"><p><SlidersHorizontal size={15} aria-hidden="true" /> <strong>{visibleProducts.length}</strong> {products.some((product) => product.isDemo) ? t.collection.count : t.collection.liveCount}</p><button className="clear-filters" type="button" onClick={clearFilters}>{t.collection.clear}</button></div>
+    {loading ? <p className="catalog-message" role="status">{t.catalog.loading}</p> : error ? <CatalogUnavailable t={t} error={error} reload={reload} /> : !products.length ? <section className="empty-state"><span className="empty-flower">✳</span><h2>{t.catalog.noProducts}</h2></section> : visibleProducts.length ? <div className="product-grid collection-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} t={t} lang={lang} />)}</div> : <section className="empty-state"><span className="empty-flower">✳</span><h2>{t.collection.emptyTitle}</h2><p>{t.collection.emptyText}</p><button className="button button-maroon" type="button" onClick={clearFilters}>{t.collection.reset}</button></section>}
+  </main>
+}
+
+function ProductNotFound({ t }) {
+  return <main className="product-not-found section-wrap"><p className="eyebrow">{t.collection.sample}</p><h1>{t.product.notFoundTitle}</h1><p>{t.product.notFoundText}</p><Link to="/collection" className="button button-maroon"><ArrowLeft size={16} />{t.product.back}</Link></main>
+}
+
+function CatalogUnavailable({ t, error, reload }) {
+  const configurationError = error.code === 'CONFIG_MISSING'
+  return <section className="empty-state catalog-failure" role="alert"><span className="empty-flower">✳</span><h2>{configurationError ? t.catalog.setupTitle : t.catalog.error}</h2><p>{configurationError ? t.catalog.config : `${t.catalog.error} ${error.message}`}</p>{!configurationError && <button className="button button-outline" type="button" onClick={reload}>{t.catalog.retry}</button>}</section>
+}
+
+export function ProductPage({ t, lang = 'en' }) {
+  const { slug } = useParams()
+  const { products, loading, error, reload } = useCatalog()
+  const [activeImage, setActiveImage] = useState(0)
+  useEffect(() => setActiveImage(0), [slug])
+  const product = products.find((item) => item.slug === slug)
+  if (loading) return <main className="product-detail section-wrap"><p className="catalog-message" role="status">{t.catalog.loading}</p></main>
+  if (error) return <main className="product-detail section-wrap"><CatalogUnavailable t={t} error={error} reload={reload} /></main>
+  if (!product) return <ProductNotFound t={t} />
+  const related = products.filter((item) => item.category === product.category && item.id !== product.id).slice(0, 4)
+  const description = product.description[lang] || product.description.en
+  const category = t.categoryNames[product.category] || product.category
+  const whatsappMessage = productEnquiryMessage(product, t)
+
+  return <main className="product-detail section-wrap">
+    <nav className="breadcrumbs" aria-label="Breadcrumb"><Link to="/">{t.nav.home}</Link><span aria-hidden="true">/</span><Link to="/collection">{t.nav.collection}</Link><span aria-hidden="true">/</span><span>{product.name}</span></nav>
+    <Link to="/collection" className="text-link product-back"><ArrowLeft size={16} />{t.product.back}</Link>
+    <div className="detail-layout">
+      <section className="detail-gallery" aria-label={t.product.galleryLabel}>
+        {product.images.length ? <PlaceholderArt name={product.images[activeImage]?.alt || product.name} src={product.images[activeImage]?.src} colors={product.images[activeImage]?.colors} className="detail-art" loading="eager" /> : <PlaceholderArt name={product.name} className="detail-art" loading="eager" />}
+        <div className="gallery-thumbnails">{product.images.map((image, index) => <button className={`gallery-thumb ${index === activeImage ? 'active' : ''}`} key={image.id} type="button" onClick={() => setActiveImage(index)} aria-label={`${t.product.imageLabel} ${index + 1}`} aria-pressed={index === activeImage}><PlaceholderArt name={image.alt || product.name} src={image.src} colors={image.colors} loading="lazy" /></button>)}</div>
+      </section>
+      <section className="detail-copy"><p className="eyebrow">{category} {product.isDemo && <span className="detail-demo-tag">· {t.collection.sample}</span>}</p><h1>{product.name}</h1><p className="detail-price">{formatRentalPrice(product.rentalPrice)} {product.isDemo && <small>{lang === 'hi' ? 'डेमो किराया' : 'demo rental price'}</small>}</p>
+        <p className="detail-description">{description}</p><p className="detail-disclaimer">{product.isDemo ? t.product.demoNotice : t.product.liveNotice}</p>
+        <dl className="product-specs"><div><dt>{t.product.size}</dt><dd>{product.size}</dd></div><div><dt>{t.product.color}</dt><dd>{product.color}</dd></div><div><dt>{t.product.fabric}</dt><dd>{product.fabric}</dd></div><div><dt>{t.product.availability}</dt><dd className={product.isAvailable ? 'status-available' : 'status-rented'}>{product.isDemo ? product.isAvailable ? t.collection.available : t.collection.rented : product.isAvailable ? t.product.available : t.product.rented}</dd></div><div><dt>{t.product.category}</dt><dd>{category}</dd></div></dl>
+        <WhatsAppLink className="button button-maroon detail-enquiry" message={whatsappMessage}>{t.product.whatsapp}</WhatsAppLink>
+        <section className="rental-instructions"><h2>{t.product.rentalTitle}</h2><ol>{t.product.rentalSteps.map((step) => <li key={step}>{step}</li>)}</ol></section>
+      </section>
+    </div>
+    {related.length > 0 && <section className="related-products"><div className="section-heading"><div><p className="eyebrow">{category}</p><h2>{t.product.related}</h2></div><Link className="text-link" to={`/collection?category=${encodeURIComponent(product.category)}`}>{t.viewAll}<ArrowRight size={16} /></Link></div><div className="product-grid">{related.map((item) => <ProductCard key={item.id} product={item} t={t} lang={lang} />)}</div></section>}
+  </main>
+}
+
+export function AboutPage({ t }) { return <main className="interior-page section-wrap"><p className="eyebrow">A NOTE FROM NAVEGAON</p><h1>{t.aboutTitle}</h1><p className="interior-copy">{t.aboutText}</p><PlaceholderArt name="Lahanga Collection" colors={['#742139', '#d5a361']} className="interior-art" /></main> }
+export function ContactPage({ t }) { return <main className="interior-page section-wrap"><p className="eyebrow">GET IN TOUCH</p><h1>{t.contactTitle}</h1><p className="interior-copy">{t.contactSub}</p><div className="contact-details"><p>{t.location}</p><p>{businessPhone ? `+${businessPhone}` : t.phone}</p><p>{businessAddress || t.address}</p><p>{openingHours || t.hours}</p><WhatsAppLink className="button button-maroon" message="Hello, I would like to enquire about lehenga rental in Navegaon." /></div></main> }
+export function NotReady({ t }) { return <main className="not-ready section-wrap"><p className="eyebrow">PHASE 1 · PAGE PLACEHOLDER</p><h1>{t.notFound}</h1><Link className="button button-maroon" to="/">{t.backHome}</Link></main> }
