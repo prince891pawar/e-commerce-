@@ -1,4 +1,5 @@
 import { supabase } from './supabase.js'
+export { pendingRentalAmount } from './bookingMath.js'
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured.')

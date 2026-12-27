@@ -10,16 +10,19 @@ export function makeUniqueSlug(name) {
 
 async function optimizeImage(file) {
   if (!allowedTypes.has(file.type)) throw new Error(`${file.name}: use JPEG, PNG, or WebP.`)
-  if (file.size <= maxImageBytes) return file
-  if (!globalThis.createImageBitmap) throw new Error(`${file.name}: image is over 2 MB and this browser cannot optimize it.`)
+  if (!globalThis.createImageBitmap) {
+    if (file.size <= maxImageBytes) return file
+    throw new Error(`${file.name}: image is over 2 MB and this browser cannot optimize it.`)
+  }
   const bitmap = await createImageBitmap(file)
   try {
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    if (file.size <= maxImageBytes && Math.max(bitmap.width, bitmap.height) <= 2000) return file
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
     canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    for (const quality of [0.84, 0.72, 0.6, 0.48]) {
+    for (const quality of [0.92, 0.88, 0.84, 0.8, 0.76, 0.72, 0.68]) {
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', quality))
       if (blob && blob.size <= maxImageBytes) return new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.webp`, { type: 'image/webp' })
     }

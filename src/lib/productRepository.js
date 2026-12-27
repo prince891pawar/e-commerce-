@@ -30,6 +30,7 @@ export function mapDatabaseProduct(row) {
     isAvailable: row.is_available && !row.currently_rented,
     isFeatured: row.is_featured,
     isActive: row.is_active,
+    createdAt: row.created_at || '',
     isDemo: false,
   }
 }

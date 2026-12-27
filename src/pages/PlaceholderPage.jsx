@@ -8,6 +8,7 @@ import { formatRentalPrice, productEnquiryMessage } from '../lib/productMessages
 import PlaceholderArt from '../components/PlaceholderArt.jsx'
 import WhatsAppLink from '../components/WhatsAppLink.jsx'
 import { buildWhatsAppUrl } from '../lib/whatsapp.js'
+import { paginateItems } from '../lib/pagination.js'
 
 const businessAddress = import.meta.env.VITE_SHOP_ADDRESS
 const openingHours = import.meta.env.VITE_OPENING_HOURS
@@ -26,10 +27,19 @@ export function CollectionPage({ t, lang = 'en' }) {
   const [color, setColor] = useState('')
   const [availability, setAvailability] = useState('all')
   const [sort, setSort] = useState('featured')
+  const [page, setPage] = useState(1)
+  const pageSize = 24
   const sizes = [...new Set(products.flatMap((product) => product.size.split('·')[0].replace(/[–—]/g, '-').split(/\s*-\s*/).map((item) => item.trim()).filter(Boolean)))].sort()
   const colors = [...new Set(products.map((product) => product.color).filter(Boolean))].sort((a, b) => a.localeCompare(b))
   const priceLimits = [...new Set([...pricePresets, ...products.map((product) => product.rentalPrice)])].sort((a, b) => a - b)
   const visibleProducts = useMemo(() => filterProducts(products, { query, category: categoryParam, color, maxPrice, size, availability, sort }, t.categoryNames), [products, query, categoryParam, color, maxPrice, size, availability, sort, t.categoryNames])
+  const { page: safePage, pageCount, items: pageProducts } = paginateItems(visibleProducts, page, pageSize)
+  const pageText = lang === 'hi' ? '\u092a\u0943\u0937\u094d\u0920' : 'Page'
+  const ofText = lang === 'hi' ? '/' : 'of'
+  const previousText = lang === 'hi' ? '\u092a\u093f\u091b\u0932\u093e' : 'Previous'
+  const nextText = lang === 'hi' ? '\u0905\u0917\u0932\u093e' : 'Next'
+  useEffect(() => { setPage(1) }, [query, categoryParam, color, maxPrice, size, availability, sort])
+  useEffect(() => { setPage((current) => Math.min(current, pageCount)) }, [pageCount])
 
   const setCategory = (category) => {
     const next = new URLSearchParams(searchParams)
@@ -55,7 +65,7 @@ export function CollectionPage({ t, lang = 'en' }) {
       <label><span>{t.collection.sort}</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">{t.collection.featured}</option><option value="low">{t.collection.lowToHigh}</option><option value="high">{t.collection.highToLow}</option></select></label>
     </section>
     <div className="collection-results"><p><SlidersHorizontal size={15} aria-hidden="true" /> <strong>{visibleProducts.length}</strong> {products.some((product) => product.isDemo) ? t.collection.count : t.collection.liveCount}</p><button className="clear-filters" type="button" onClick={clearFilters}>{t.collection.clear}</button></div>
-    {loading ? <p className="catalog-message" role="status">{t.catalog.loading}</p> : error ? <CatalogUnavailable t={t} error={error} reload={reload} /> : !products.length ? <section className="empty-state"><span className="empty-flower">✳</span><h2>{t.catalog.noProducts}</h2></section> : visibleProducts.length ? <div className="product-grid collection-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} t={t} lang={lang} />)}</div> : <section className="empty-state"><span className="empty-flower">✳</span><h2>{t.collection.emptyTitle}</h2><p>{t.collection.emptyText}</p><button className="button button-maroon" type="button" onClick={clearFilters}>{t.collection.reset}</button></section>}
+    {loading ? <p className="catalog-message" role="status">{t.catalog.loading}</p> : error ? <CatalogUnavailable t={t} error={error} reload={reload} /> : !products.length ? <section className="empty-state"><span className="empty-flower">✳</span><h2>{t.catalog.noProducts}</h2></section> : visibleProducts.length ? <><div className="product-grid collection-grid">{pageProducts.map((product) => <ProductCard key={product.id} product={product} t={t} lang={lang} />)}</div>{pageCount > 1 && <nav className="catalog-pagination" aria-label={lang === 'hi' ? t.collection.title : 'Catalog pagination'}><button type="button" className="button button-outline" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={safePage === 1}><ArrowLeft size={14} />{previousText}</button><span>{pageText} {safePage} {ofText} {pageCount}</span><button type="button" className="button button-outline" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={safePage === pageCount}>{nextText}<ArrowRight size={14} /></button></nav>}</> : <section className="empty-state"><span className="empty-flower">✳</span><h2>{t.collection.emptyTitle}</h2><p>{t.collection.emptyText}</p><button className="button button-maroon" type="button" onClick={clearFilters}>{t.collection.reset}</button></section>}
   </main>
 }
 

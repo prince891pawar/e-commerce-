@@ -1,8 +1,8 @@
 # Neha Lehenga Collection
 
-A premium bilingual lehenga rental boutique website for Neha Lehenga Collection in Navegaon. The public catalog can use Supabase or an explicitly enabled local demo mode. Admin access uses Supabase email/password authentication and a database allowlist.
+A premium bilingual lehenga rental boutique website for Neha Lehenga Collection in Navegaon. The public catalog uses Supabase or an explicitly enabled local demo mode. Admin access uses Supabase email/password authentication and the database allowlist.
 
-Brand tagline: **Wear Royalty. Rent Elegance.** Original SVG brand marks and favicon are in `public/`. The homepage uses active catalog product photos where available and labeled local illustration placeholders when no shop photo is available.
+Brand tagline: **Wear Royalty. Rent Elegance.**
 
 ## Start locally
 
@@ -13,45 +13,23 @@ npm install
 npm run dev
 ```
 
-Copy `.env.example` to `.env`. `VITE_SUPABASE_URL` and either `VITE_SUPABASE_PUBLISHABLE_KEY` or the legacy `VITE_SUPABASE_ANON_KEY` configure the browser client. These are public client keys; never put a service-role key or database password in the frontend. `VITE_DEMO_MODE=true` enables clearly labeled sample products only in Vite development and only when Supabase is not configured. A live database error is shown instead of falling back to demo inventory.
+Copy `.env.example` to `.env` and enter owner-provided configuration. `VITE_SUPABASE_URL` and either `VITE_SUPABASE_PUBLISHABLE_KEY` or the legacy `VITE_SUPABASE_ANON_KEY` configure the browser client. Never put a service-role key or database password in frontend configuration. `VITE_DEMO_MODE=true` enables clearly marked samples only in Vite development and only when Supabase is not configured. Production builds ignore demo mode.
 
-`VITE_WHATSAPP_NUMBER` accepts country code plus digits. `VITE_SHOP_ADDRESS` and `VITE_OPENING_HOURS` are optional. The app does not invent missing details. The local `.env` is ignored by Git.
+`VITE_WHATSAPP_NUMBER` accepts country code plus digits. `VITE_SHOP_ADDRESS` and `VITE_OPENING_HOURS` are optional. The local `.env` is ignored by Git.
 
-## Phase 3 setup
+## Current functionality
 
-Read [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md) before creating the project. It covers the schema, owner authorization, storage, backups, free-plan limitations, and manual checks. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. Create the owner in Supabase Auth and add the owner UUID to `public.admin_users` in the SQL Editor. The website has no public registration or role-management UI.
+- Homepage Discover section selects up to eight live active, available products with photos, newest first. The featured section retains the admin `is_featured` control and avoids repeating Discover items.
+- Collection catalog provides search, category, colour, size, rental price, availability, sorting, actual count, and 24-item pagination.
+- Admin includes product and image management, booking/payment management, and homepage hero image controls.
+- Responsive bilingual public pages and English/Hindi admin strings.
 
-Routes:
+## Supabase setup
 
-- `/admin/login`
-- `/admin/dashboard`
-- `/admin/products`
-- `/admin/products/new`
-- `/admin/products/:id/edit`
-- `/admin/bookings`
-- `/admin/bookings/new`
-- `/admin/bookings/:id`
+Read [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md) before creating/configuring a project. Apply [`supabase/schema.sql`](supabase/schema.sql) manually in Supabase SQL Editor, create the owner in Supabase Auth, then add the owner's UUID to `public.admin_users`. Apply [`supabase/phase4_bookings.sql`](supabase/phase4_bookings.sql) and [`supabase/phase45_homepage_hero.sql`](supabase/phase45_homepage_hero.sql) manually when appropriate. The optional [`phase51_booking_date_validation.sql`](supabase/phase51_booking_date_validation.sql) updates the guarded booking/payment RPCs to reject past pickup dates and future payment dates. Review it against the live project's current function definitions before applying. No website route runs migrations.
 
-## Phase 4 bookings
+Admin routes include `/admin/login`, `/admin/dashboard`, product management, and booking management. The website has no public registration or role-management UI. RLS and guarded RPCs protect database operations independently of the interface.
 
-Apply [`supabase/phase4_bookings.sql`](supabase/phase4_bookings.sql) after the Phase 3 schema. Bookings are confirmed by the shop owner; WhatsApp messages are enquiries only. Admins can manage dates, statuses, customer details, and manually verified Cash/UPI payments. See [`docs/BOOKING_GUIDE.md`](docs/BOOKING_GUIDE.md) and [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md).
+## Checks and deployment preparation
 
-The dashboard checks the current user against `admin_users`. RLS independently protects product and storage operations. If Supabase is not configured, the public site remains available and the admin page explains the required environment setup.
-
-## Product data and images
-
-Demo products are in [`src/data/products.js`](src/data/products.js) and are only available through development demo mode. With Supabase configured, public product views use active database records. Admin-created products store image paths in `products.images` and photo objects in the public-read `product-images` bucket. The form limits a product to five images, checks file type, and compresses oversized images where supported. Public visitors can read active products and public photos; only allowlisted admins can change product rows or product photos.
-
-## Verification status
-
-`npm run build` passes. `npm run lint` is not configured. The Phase 4 SQL migration and live Supabase RLS, booking, payment, and status workflows still need isolated-record verification in the configured project. Browser automation is unavailable in this environment.
-
-## Roadmap
-
-1. Phase 1: Project Setup and Premium Homepage — complete
-2. Phase 2: Collection and Product Details — complete
-3. Phase 3: Supabase Database and Admin Panel — implementation added; live project setup/checks pending
-4. Phase 4: WhatsApp Booking and Payment Records — not started
-5. Phase 5: Testing and Free Deployment
-
-No bookings, payment records, deployment, paid services, or external accounts were created in this phase.
+Run `npm test`, `npm run build`, and `git diff --check`. There is no lint script. Cloudflare Pages preparation uses build command `npm run build` and output directory `dist`; it has not been deployed. Live Supabase security and browser/device checks still require an owner-configured test project and browser. See [`docs/FINAL_TEST_REPORT.md`](docs/FINAL_TEST_REPORT.md), [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md), [`docs/OWNER_GUIDE.md`](docs/OWNER_GUIDE.md), and [`docs/BACKUP_GUIDE.md`](docs/BACKUP_GUIDE.md).

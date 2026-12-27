@@ -41,3 +41,5 @@ $$;
 drop trigger if exists site_settings_set_updated_at on public.site_settings;
 create trigger site_settings_set_updated_at before update on public.site_settings
 for each row execute function public.set_site_settings_updated_at();
+
+notify pgrst, 'reload schema';
