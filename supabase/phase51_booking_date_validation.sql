@@ -8,7 +8,7 @@ create or replace function public.create_booking(
 ) returns public.bookings
 language plpgsql security definer set search_path = pg_catalog
 as $$
-declare result public.bookings;
+declare result public.bookings; 
 begin
   if public.is_admin() is not true then raise exception 'Admin access required' using errcode='42501'; end if;
   if p_customer_name is null or pg_catalog.length(pg_catalog.btrim(p_customer_name)) = 0 then
