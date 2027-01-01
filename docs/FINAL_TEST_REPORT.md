@@ -6,6 +6,7 @@ This report separates checks performed against repository code from checks that 
 
 - `npm test`: passed, 5 tests and 0 failures. Coverage includes catalog filters/sort, homepage product selection, pagination, price formatting, WhatsApp URL encoding, and pending rental balance calculation.
 - `npm run build`: passed. Vite transformed 1,652 modules; main JS is 470.72 kB (135.03 kB gzip), with admin route chunks split out. No build size warning was emitted.
+- `npx wrangler deploy --dry-run --outdir .wrangler/dry-run --env-file .wrangler/dry-run.env`: passed with Wrangler 4.177.0. It read the `dist` assets and exited in dry-run mode; no upload/deployment occurred.
 - `git diff --check`: passed on the final tracked diff. Git warns that some files use LF and will be normalized to CRLF in this Windows checkout; no whitespace errors remain.
 - `npm run preview -- --host 127.0.0.1`: passed local HTTP smoke checks: `/`, `/collection`, and `/admin/login` each returned 200 and the React app root. Vite preview does not emulate Cloudflare response headers or redirects.
 - `npm run lint`: not configured (confirmed from `npm run` output).
@@ -16,7 +17,7 @@ This report separates checks performed against repository code from checks that 
 - Booking/payment reads and mutations remain behind existing admin authorization and guarded RPCs. Local source review is not a substitute for testing RLS and concurrent requests against an isolated Supabase project.
 - `.env` was not read or changed. `.env.example` contains blank project credentials and disables demo inventory by default.
 - Admin route modules are lazy loaded. Public metadata is in `index.html`; admin pages set `noindex,nofollow` client-side. Search bots may read the static initial metadata before React loads, so never treat robots metadata as access control.
-- Cloudflare Pages configuration files are in `public/`. Confirm the deployed host supports the included `_redirects` and `_headers` rules and inspect actual response headers after publishing.
+- `public/_headers` is copied to `dist/_headers` and retained. React Router fallback now uses `assets.not_found_handling` in `wrangler.jsonc`; `public/_redirects` has no catch-all rule.
 
 ## Not verified here
 
@@ -24,5 +25,6 @@ This report separates checks performed against repository code from checks that 
 - The connected database's migration state and presence of `public.site_settings` could not be inspected. `phase45_homepage_hero.sql` and `phase51_booking_date_validation.sql` are provided for manual review/application; neither was executed. The latter adds server-side past-pickup and future-payment date checks while preserving the existing admin checks and RPC grants.
 - Visual checks at 360, 390, 768, 1024, and 1440 CSS pixels require a real browser. Browser automation is unavailable in this environment; responsive behavior was reviewed in source/CSS only.
 - No lint command is configured. The repository does not add a lint dependency.
+- Wrangler Static Assets dry-run validates local configuration only; no Cloudflare account authentication or remote deployment was performed.
 
 Do not describe the unverified items above as passed. Run the manual steps in [OWNER_GUIDE.md](OWNER_GUIDE.md) before using admin workflows with real customers.

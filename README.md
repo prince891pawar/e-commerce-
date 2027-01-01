@@ -32,4 +32,4 @@ Admin routes include `/admin/login`, `/admin/dashboard`, product management, and
 
 ## Checks and deployment preparation
 
-Run `npm test`, `npm run build`, and `git diff --check`. There is no lint script. Cloudflare Pages preparation uses build command `npm run build` and output directory `dist`; it has not been deployed. Live Supabase security and browser/device checks still require an owner-configured test project and browser. See [`docs/FINAL_TEST_REPORT.md`](docs/FINAL_TEST_REPORT.md), [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md), [`docs/OWNER_GUIDE.md`](docs/OWNER_GUIDE.md), and [`docs/BACKUP_GUIDE.md`](docs/BACKUP_GUIDE.md).
+Run `npm test`, `npm run build`, and `git diff --check`. There is no lint script. Cloudflare Workers Static Assets uses `wrangler.jsonc`, `npm run build`, and `npx wrangler deploy`; `npx wrangler deploy --dry-run` validates locally without deployment. No deployment was performed. See [`docs/FINAL_TEST_REPORT.md`](docs/FINAL_TEST_REPORT.md), [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md), [`docs/OWNER_GUIDE.md`](docs/OWNER_GUIDE.md), and [`docs/BACKUP_GUIDE.md`](docs/BACKUP_GUIDE.md).
